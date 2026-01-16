@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+content="width=device-width,
+initial-scale=1.0">
+    <title>Obliczanie wierzchołków sześciokąta</title>
+    <style>
+        body { 
+            hight: 100%;
+            font-family: Arial, sans-serif; 
+            text-align: center; 
+            background-color: #a9a9a9;
+            color: #333;
+            padding: 20px;
+            user-select: none;
+        }
+        input, button { 
+            margin: 10px; 
+            padding: 10px; 
+            font-size: 20px; 
+            border-radius: 15px;
+        }
+        button {
+            background-color: #e9f5ff;
+            color: black;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        canvas { 
+            border: 2px solid #333; 
+            margin-top: 20px; 
+            background-color: white;
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        #result {
+            white-space: pre-line;
+            font-size: 20px;
+            font-weight: bold;
+            background-color: #e9f5ff;
+            padding: 10px;
+            border-radius: 5px;
+            width: fit-content;
+            margin: auto;
+        }
+        label {
+            font-size: 20px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h2>Oblicz współrzędne wierzchołków sześciokąta</h2>
+    <label for="diagonal">Podaj rozmiar klucza:</label>
+    <input type="number" id="diagonal" step="any">
+    <label for="offset">Podaj średnicę narzędzia:</label>
+    <input type="number" id="offset" step="any" value="0">
+    <button onclick="calculateHexagon()">Oblicz</button>
+    <button onclick="clearCanvas()">Wyczyść</button>
+    <p id="result"></p>
+    <canvas id="hexCanvas" width="300" height="300"></canvas>
+
+    <script>
+        function calculateHexagon() {
+            const d = parseFloat(document.getElementById('diagonal').value);
+            const offset = parseFloat(document.getElementById('offset').value);
+            if (isNaN(d) || d <= 0 || isNaN(offset)) {
+                alert("Podaj poprawne wartości rozmiaru klucza i średnicy narzędzia.");
+                return;
+            }
+            
+            const d2 = d + offset;
+            const r1 = d / Math.sqrt(3); // Promień pierwszego sześciokąta
+            const r2 = d2 / Math.sqrt(3); // Promień drugiego sześciokąta
+            
+            const points1 = [];
+            const points2 = [];
+            let resultText = "Współrzędne wierzchołków:\n";
+
+            
+            resultText += "Z korekcją narzędzia:\n";
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i;
+                const x2 = r2 * Math.cos(angle);
+                const y2 = r2 * Math.sin(angle);
+                points2.push([x2, y2]);
+                resultText += `${i + 1}: X=${x2.toFixed(2)}, Y=${y2.toFixed(2)}\n`;
+            }
+            
+            resultText += "\nBez korekcji:\n";
+            for (let i = 0; i < 6; i++) {
+                const angle = (Math.PI / 3) * i;
+                const x1 = r1 * Math.cos(angle);
+                const y1 = r1 * Math.sin(angle);
+                points1.push([x1, y1]);
+                resultText += `${i + 1}: X=${x1.toFixed(2)}, Y=${y1.toFixed(2)}\n`;
+            }
+            
+            document.getElementById('result').innerText = resultText;
+            drawHexagons(points1, points2, r2);
+        }
+
+        function drawHexagons(points1, points2, r) {
+            const canvas = document.getElementById('hexCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const scale = 100 / r; // Dopasowanie do rozmiaru canvas
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            function drawHex(points, color, textColor) {
+                ctx.strokeStyle = color;
+                ctx.fillStyle = color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                points.forEach(([x, y], index) => {
+                    const canvasX = centerX + x * scale;
+                    const canvasY = centerY - y * scale;
+                    if (index === 0) {
+                        ctx.moveTo(canvasX, canvasY);
+                    } else {
+                        ctx.lineTo(canvasX, canvasY);
+                    }
+                });
+                ctx.closePath();
+                ctx.stroke();
+                
+                points.forEach(([x, y], index) => {
+                    const canvasX = centerX + x * scale;
+                    const canvasY = centerY - y * scale;
+                    
+                    // Rysowanie punktów
+                    ctx.beginPath();
+                    ctx.arc(canvasX, canvasY, 5, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    // Numeracja punktów
+                    ctx.fillStyle = textColor;
+                    ctx.font = '14px Arial';
+                    ctx.fillText(index + 1, canvasX + 5, canvasY - 5);
+                });
+            }
+            
+            drawHex(points2, '#FF5733', 'black'); // Duży sześciokąt
+            drawHex(points1, '#007BFF', 'white'); // Mały sześciokąt
+        }
+
+        function clearCanvas() {
+            const canvas = document.getElementById('hexCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('result').innerText = "";
+        }
+    </script>
+</body>
+</html>

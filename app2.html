@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Kalkulator Prędkości Obrotowej Wrzeciona</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: sans-serif;
+            text-align: center;
+            padding: 10px;
+            font-size: 18px;
+            margin-bottom: 250px;
+            user-select: none;
+        }
+        h1 {
+            font-size: 20px;
+        }
+        input, select, button {
+            width: 60%;
+            padding: 10px;
+            margin-top: 2px;
+            margin-bottom: 1px;
+            box-sizing: border-box;
+            font-size: 18px;
+        }
+        button {
+            background-color: #e9f5ff;
+            color: black;
+            border-radius: 15px;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        button#wyczysc {
+            background-color: #e9f5ff;
+        }
+        .opis {
+            font-size: 16px;
+            margin-top: 5px;
+            line-height: 1.4;
+            margin-bottom: -10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Kalkulator Prędkości Obrotowej Wrzeciona</h1>
+
+    <label for="srednica">Średnica narzędzia (mm):</label>
+    <input type="number" id="srednica" name="srednica"><br><br>
+
+    <label for="predkosc">Prędkość skrawania (m/min):</label>
+    <input type="number" id="predkosc" name="predkosc">
+    <div class="opis">
+        Wiertła HSS - do 20 m/min<br>
+        Wiertła węglikowe - do 150 m/min<br>
+        Frezy HSS - do 40 m/min<br>
+        Frezy węglikowe - do 200 m/min<br>
+        Głowice płytkowe - do 200 m/min
+    </div><br>
+
+    <button onclick="oblicz()">Oblicz</button>
+    <button id="wyczysc" onclick="wyczysc()">Wyczyść</button><br><br>
+
+    <label for="wynik">Wynik (obr/min):</label>
+    <input type="text" id="wynik" name="wynik" readonly>
+
+    <script>
+        function oblicz() {
+            var srednica = document.getElementById("srednica").value;
+            var predkosc = document.getElementById("predkosc").value;
+
+            if (srednica && predkosc) {
+                var obroty = (predkosc * 1000) / (Math.PI * srednica);
+                document.getElementById("wynik").value = Math.round(obroty);
+            } else {
+                document.getElementById("wynik").value = "Wprowadź wszystkie dane";
+            }
+        }
+
+        function wyczysc() {
+            document.getElementById("srednica").value = "";
+            document.getElementById("predkosc").value = "";
+            document.getElementById("wynik").value = "";
+        }
+    </script>
+</body>
+</html>

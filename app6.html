@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0;">
+
+    <title>Kalkulator kąta osi B</title>
+    <style>
+        body {font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; hight: 100%; margin: 0; background-color: #a9a9a9;
+      user-select: none; touch-action: manipulation;}
+
+
+        .container {background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); width: 90%; max-width: 400px; text-align: center;}
+        h1 {font-size: 1.5em; margin-bottom: 20px;}
+        label {display: block; margin: 10px 0 5px; font-size: 1em;}
+        input {width: 100%; padding: 10px; font-size: 1em; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box;}
+        button {background-color: #e9f5ff; color: black; padding: 12px; font-size: 20px; border-radius: 15px; cursor: pointer; width: 100%; margin-top: 20px;}
+        button:hover {background-color: #0056b3;}
+        #result {margin-top: 50px; margin-bottom: 250px; font-size: 1.2em; color: #333;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Kalkulator kąta osi B</h1>
+<p>Ustawienie osi obrotowej B na frezarce 4-osiowej</p>
+        <h3>Punkt 1</h3>
+        <label for="x1">Współrzędna X1:</label>
+        <input type="number" id="x1" step="any" placeholder="Wprowadź X1" required>
+        <label for="z1">Współrzędna Z1:</label>
+        <input type="number" id="z1" step="any" placeholder="Wprowadź Z1" required>
+        <h3>Punkt 2</h3>
+        <label for="x2">Współrzędna X2:</label>
+        <input type="number" id="x2" step="any" placeholder="Wprowadź X2" required>
+        <label for="z2">Współrzędna Z2:</label>
+        <input type="number" id="z2" step="any" placeholder="Wprowadź Z2" required>
+        <button onclick="calculateAngle()">Oblicz kąt</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+function calculateAngle() {
+    const x1 = parseFloat(document.getElementById('x1').value);
+    const z1 = parseFloat(document.getElementById('z1').value);
+    const x2 = parseFloat(document.getElementById('x2').value);
+    const z2 = parseFloat(document.getElementById('z2').value);
+    const resultDiv = document.getElementById('result');
+
+    if (isNaN(x1) || isNaN(z1) || isNaN(x2) || isNaN(z2)) {
+        resultDiv.innerHTML = "Proszę wprowadzić poprawne współrzędne.";
+        return;
+    }
+
+    const dx = x2 - x1;
+    const dz = z2 - z1;
+
+    if (dx === 0 && dz === 0) {
+        resultDiv.innerHTML = "Punkty są identyczne. Kąt nieokreślony.";
+        return;
+    }
+
+    let angleRad = Math.atan2(dz, dx);
+    let angleDeg = angleRad * (180 / Math.PI);
+
+    // Odwracamy kierunek (zgodnie z ruchem wskazówek zegara – standard CNC)
+    angleDeg = -angleDeg;
+
+    // Normalizacja do –180 … +180
+    angleDeg = ((angleDeg + 180) % 360) - 180;
+
+    // KLUCZOWA POPRAWKA – zawsze najkrótsza droga (nawet kosztem zmiany kierunku)
+    if (angleDeg > 90) {
+        angleDeg -= 180;       // np. +178° → –2°
+    } else if (angleDeg < -90) {
+        angleDeg += 180;       // np. –178° → +2°
+    }
+
+    resultDiv.innerHTML = `Kąt przyrostowy osi B = <strong>${angleDeg.toFixed(3)}°</strong><br>
+                           Przestaw oś B o tę wartość i wyzeruj`;
+}
+    </script>
+</body>
+</html>

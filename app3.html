@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Punkty na okręgu</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #a9a9a9;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+        h1 {
+            font-size: 1.5em;
+            text-align: center;
+            margin: 10px 0;
+            color: #333;
+        }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 100%;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            margin-bottom: 10px;
+        }
+        label {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #000000;
+        }
+        input[type="number"], select {
+            width: 100%;
+            max-width: 300px;
+            padding: 8px;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            font-size: 20px;
+            background-color: #e9f5ff;
+            color: black;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        #canvasContainer {
+            flex: 1;
+            width: 100%;
+            max-width: 100%;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            overflow: hidden;
+            background-color: #fff;
+        }
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        #results {
+            margin-top: 10px;
+            padding: 10px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        #results h2 {
+            font-size: 1.2em;
+            color: #2c3e50;
+        }
+        #results ul {
+            list-style: none;
+            padding: 0;
+            font-size: 0.9em;
+        }
+        #results li {
+            margin: 5px 0;
+        }
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.2em;
+            }
+            form {
+                padding: 8px;
+            }
+            label, input, select, button {
+                font-size: 20px;
+            }
+            button {
+                padding: 10px;
+            }
+            #canvasContainer {
+                min-height: 50vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Obliczanie punktów na okręgu</h1>
+    <form id="inputForm">
+        <label for="centerX">Współrzędna X środka okręgu:</label>
+        <input type="number" id="centerX" value="0" step="any" required>
+
+        <label for="centerY">Współrzędna Y środka okręgu:</label>
+        <input type="number" id="centerY" value="0" step="any" required>
+
+        <label for="diameter">Średnica okręgu:</label>
+        <input type="number" id="diameter" value="100" min="1" step="any" required>
+
+        <label for="startAngle">Kąt pierwszego punktu (w stopniach):</label>
+        <input type="number" id="startAngle" value="0" step="any" required>
+
+        <label for="pointCount">Ilość punktów:</label>
+        <input type="number" id="pointCount" value="5" min="1" step="1" required>
+
+        <label for="fullCircle">Punkty na całym okręgu?</label>
+        <select id="fullCircle" onchange="toggleAngleInput()">
+            <option value="yes">Tak</option>
+            <option value="no">Nie</option>
+        </select>
+
+        <div id="angleInput" style="display: none;">
+            <label for="angleBetween">Kąt pomiędzy punktami (w stopniach):</label>
+            <input type="number" id="angleBetween" value="30" min="0" step="any" required>
+        </div>
+
+        <button type="button" onclick="calculatePoints()">Oblicz i narysuj</button>
+    </form>
+
+    <div id="canvasContainer">
+        <canvas id="circleCanvas"></canvas>
+    </div>
+
+    <div id="results"></div>
+
+    <script>
+        function toggleAngleInput() {
+            const fullCircle = document.getElementById('fullCircle').value;
+            const angleInput = document.getElementById('angleInput');
+            angleInput.style.display = fullCircle === 'no' ? 'block' : 'none';
+        }
+
+        function calculatePoints() {
+            const centerX = parseFloat(document.getElementById('centerX').value);
+            const centerY = parseFloat(document.getElementById('centerY').value);
+            const diameter = parseFloat(document.getElementById('diameter').value);
+            const radius = diameter / 2;
+            const startAngle = parseFloat(document.getElementById('startAngle').value);
+            const pointCount = parseInt(document.getElementById('pointCount').value);
+            const fullCircle = document.getElementById('fullCircle').value;
+
+            let angleBetween;
+            if (fullCircle === 'yes') {
+                angleBetween = 360 / pointCount;
+            } else {
+                angleBetween = parseFloat(document.getElementById('angleBetween').value);
+            }
+
+            const points = [];
+            for (let i = 0; i < pointCount; i++) {
+                const angleDeg = startAngle + i * angleBetween;
+                const angleRad = angleDeg * (Math.PI / 180);
+                const x = centerX + radius * Math.cos(angleRad);
+                const y = centerY + radius * Math.sin(angleRad);
+                points.push({ x: x.toFixed(2), y: y.toFixed(2), index: i + 1 });
+            }
+
+            displayResults(points);
+            drawCircle(centerX, centerY, radius, points);
+        }
+
+        function displayResults(points) {
+            const resultsDiv = document.getElementById('results');
+            resultsDiv.innerHTML = '<h2>Współrzędne punktów:</h2><ul>';
+            points.forEach(point => {
+                resultsDiv.innerHTML += `<li>Punkt ${point.index}: X = ${point.x}, Y = ${point.y}</li>`;
+            });
+            resultsDiv.innerHTML += '</ul>';
+        }
+
+        function drawCircle(centerX, centerY, radius, points) {
+            const canvas = document.getElementById('circleCanvas');
+            const ctx = canvas.getContext('2d');
+
+            // Dopasuj canvas do pełnej szerokości ekranu
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            // Znajdź min i max współrzędne do skalowania
+            let minX = centerX - radius;
+            let maxX = centerX + radius;
+            let minY = centerY - radius;
+            let maxY = centerY + radius;
+
+            points.forEach(point => {
+                minX = Math.min(minX, point.x);
+                maxX = Math.max(maxX, point.x);
+                minY = Math.min(minY, point.y);
+                maxY = Math.max(maxY, point.y);
+            });
+
+            // Dopasuj skalę, aby okrąg wypełniał 95% canvas
+            const margin = 40; // Margines dla tekstu i punktów
+            const width = maxX - minX;
+            const height = maxY - minY;
+            const scaleFactor = 0.95; // Okrąg wypełnia 95% canvas
+            const scale = Math.min((canvas.width - 2 * margin) / width, (canvas.height - 2 * margin) / height) * scaleFactor;
+
+            // Czyszczenie canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Transformacja do środka canvas
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.scale(scale, -scale); // Odwrócenie osi Y
+            ctx.translate(-(minX + width / 2), -(minY + height / 2));
+
+            // Rysuj okrąg
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+            ctx.strokeStyle = '#3498db';
+            ctx.lineWidth = 2 / scale;
+            ctx.stroke();
+
+            // Rysuj środek okręgu
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 3 / scale, 0, 2 * Math.PI);
+            ctx.fillStyle = '#27ae60';
+            ctx.fill();
+            // Oznaczenie środka z współrzędnymi
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.scale(1 / scale, -1 / scale);
+            ctx.font = '14px Segoe UI, Arial, sans-serif';
+            ctx.fillStyle = '#2c3e50';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText(`X${centerX.toFixed(2)}, Y${centerY.toFixed(2)}`, 8, 8);
+            ctx.restore();
+
+            // Rysuj punkty i numery
+            points.forEach(point => {
+                // Rysuj większy punkt
+                ctx.beginPath();
+                ctx.arc(point.x, point.y, 5 / scale, 0, 2 * Math.PI);
+                ctx.fillStyle = '#e74c3c';
+                ctx.fill();
+
+                // Rysuj numer punktu
+                ctx.save();
+                ctx.translate(point.x, point.y);
+                ctx.scale(1 / scale, -1 / scale);
+                ctx.font = '14px Segoe UI, Arial, sans-serif';
+                ctx.fillStyle = '#2c3e50';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(point.index, 8, 8);
+                ctx.restore();
+            });
+        }
+    </script>
+</body>
+</html>

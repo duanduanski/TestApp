@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Średnica otworu pod gwint</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #a9a9a9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            user-select: none;
+        }
+        h1 {
+            font-size: 1.5em;
+            color: #000000;
+            text-align: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        label {
+            font-size: 1.1em;
+            margin-bottom: 5px;
+            display: block;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            font-size: 1em;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Średnica otworu pod gwint</h1>
+        <label for="threadType">Wybierz typ gwintu:</label>
+        <select id="threadType" onchange="updateThreadOptions()">
+            <option value="metric">Gwint metryczny</option>
+            <option value="metric_fine">Gwint metryczny drobnozwojny</option>
+            <option value="inch">Gwint calowy (G)</option>
+            <option value="rp">Gwint rurowy walcowy (Rp)</option>
+            <option value="trapezoidal">Gwint trapezowy (Tr)</option>
+            <option value="unc">Gwint UNC</option>
+            <option value="unf">Gwint UNF</option>
+            <option value="npt">Gwint NPT</option>
+        </select>
+
+        <label for="threadSize">Wybierz gwint:</label>
+        <select id="threadSize" onchange="calculateDiameter()"></select>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const threadData = {
+            metric: {
+                "M1": { diameter: 0.75, pitch: 0.25 },
+                "M1.2": { diameter: 0.95, pitch: 0.25 },
+                "M1.4": { diameter: 1.1, pitch: 0.3 },
+                "M1.6": { diameter: 1.25, pitch: 0.35 },
+                "M1.8": { diameter: 1.45, pitch: 0.35 },
+                "M2": { diameter: 1.6, pitch: 0.4 },
+                "M2.5": { diameter: 2.05, pitch: 0.45 },
+                "M3": { diameter: 2.5, pitch: 0.5 },
+                "M3.5": { diameter: 2.9, pitch: 0.6 },
+                "M4": { diameter: 3.3, pitch: 0.7 },
+                "M5": { diameter: 4.2, pitch: 0.8 },
+                "M6": { diameter: 5.0, pitch: 1.0 },
+                "M7": { diameter: 5.8, pitch: 1.0 },
+                "M8": { diameter: 6.8, pitch: 1.25 },
+                "M10": { diameter: 8.5, pitch: 1.5 },
+                "M12": { diameter: 10.2, pitch: 1.75 },
+                "M14": { diameter: 12.0, pitch: 2.0 },
+                "M16": { diameter: 14.0, pitch: 2.0 },
+                "M18": { diameter: 15.5, pitch: 2.5 },
+                "M20": { diameter: 17.5, pitch: 2.5 },
+                "M22": { diameter: 19.5, pitch: 2.5 },
+                "M24": { diameter: 21.0, pitch: 3.0 },
+                "M27": { diameter: 24.0, pitch: 3.0 },
+                "M30": { diameter: 26.5, pitch: 3.5 },
+                "M33": { diameter: 29.0, pitch: 3.5 },
+                "M36": { diameter: 32.0, pitch: 4.0 },
+                "M39": { diameter: 35.0, pitch: 4.0 },
+                "M42": { diameter: 37.5, pitch: 4.5 },
+                "M45": { diameter: 40.5, pitch: 4.5 },
+                "M48": { diameter: 43.5, pitch: 5.0 },
+                "M52": { diameter: 47.5, pitch: 5.0 },
+                "M56": { diameter: 50.5, pitch: 5.5 },
+                "M60": { diameter: 54.5, pitch: 5.5 },
+                "M64": { diameter: 58.5, pitch: 6.0 },
+                "M68": { diameter: 62.5, pitch: 6.0 }
+            },
+            metric_fine: {
+                "M3x0.35": { diameter: 2.65, pitch: 0.35 },
+                "M4x0.5": { diameter: 3.5, pitch: 0.5 },
+                "M5x0.5": { diameter: 4.5, pitch: 0.5 },
+                "M6x0.75": { diameter: 5.25, pitch: 0.75 },
+                "M8x1": { diameter: 7.0, pitch: 1.0 },
+                "M8x1.25": { diameter: 6.8, pitch: 1.25 },
+                "M10x1": { diameter: 9.0, pitch: 1.0 },
+                "M10x1.25": { diameter: 8.8, pitch: 1.25 },
+                "M12x1": { diameter: 11.0, pitch: 1.0 },
+                "M12x1.5": { diameter: 10.5, pitch: 1.5 },
+                "M14x1.5": { diameter: 12.5, pitch: 1.5 },
+                "M16x1.5": { diameter: 14.5, pitch: 1.5 },
+                "M18x1.5": { diameter: 16.5, pitch: 1.5 },
+                "M20x1.5": { diameter: 18.5, pitch: 1.5 },
+                "M22x1.5": { diameter: 20.5, pitch: 1.5 },
+                "M24x2": { diameter: 22.0, pitch: 2.0 },
+                "M27x2": { diameter: 25.0, pitch: 2.0 },
+                "M30x2": { diameter: 28.0, pitch: 2.0 },
+                "M33x2": { diameter: 31.0, pitch: 2.0 },
+                "M36x3": { diameter: 33.0, pitch: 3.0 },
+                "M39x3": { diameter: 36.0, pitch: 3.0 },
+                "M42x3": { diameter: 39.0, pitch: 3.0 },
+                "M45x3": { diameter: 42.0, pitch: 3.0 },
+                "M48x3": { diameter: 45.0, pitch: 3.0 }
+            },
+            inch: {
+                "G 1/16": { diameter: 6.8, tpi: 28 },
+                "G 1/8": { diameter: 8.8, tpi: 28 },
+                "G 1/4": { diameter: 11.8, tpi: 19 },
+                "G 3/8": { diameter: 15.25, tpi: 19 },
+                "G 1/2": { diameter: 19.0, tpi: 14 },
+                "G 5/8": { diameter: 21.0, tpi: 14 },
+                "G 3/4": { diameter: 24.5, tpi: 14 },
+                "G 7/8": { diameter: 27.75, tpi: 14 },
+                "G 1": { diameter: 30.5, tpi: 11 },
+                "G 1 1/8": { diameter: 35.25, tpi: 11 },
+                "G 1 1/4": { diameter: 39.5, tpi: 11 },
+                "G 1 3/8": { diameter: 42.0, tpi: 11 },
+                "G 1 1/2": { diameter: 45.5, tpi: 11 },
+                "G 1 3/4": { diameter: 51.25, tpi: 11 },
+                "G 2": { diameter: 57.5, tpi: 11 },
+                "G 2 1/4": { diameter: 63.5, tpi: 11 },
+                "G 2 1/2": { diameter: 72.25, tpi: 11 },
+                "G 2 3/4": { diameter: 78.0, tpi: 11 },
+                "G 3": { diameter: 84.75, tpi: 11 }
+            },
+            rp: {
+                "Rp 1/16": { diameter: 6.8, tpi: 28 },
+                "Rp 1/8": { diameter: 8.8, tpi: 28 },
+                "Rp 1/4": { diameter: 11.8, tpi: 19 },
+                "Rp 3/8": { diameter: 15.25, tpi: 19 },
+                "Rp 1/2": { diameter: 19.0, tpi: 14 },
+                "Rp 5/8": { diameter: 21.0, tpi: 14 },
+                "Rp 3/4": { diameter: 24.5, tpi: 14 },
+                "Rp 7/8": { diameter: 27.75, tpi: 14 },
+                "Rp 1": { diameter: 30.5, tpi: 11 },
+                "Rp 1 1/4": { diameter: 39.5, tpi: 11 },
+                "Rp 1 1/2": { diameter: 45.5, tpi: 11 },
+                "Rp 2": { diameter: 57.5, tpi: 11 },
+                "Rp 2 1/2": { diameter: 72.25, tpi: 11 },
+                "Rp 3": { diameter: 84.75, tpi: 11 }
+            },
+            trapezoidal: {
+                "Tr 8x1.5": { diameter: 6.5, pitch: 1.5 },
+                "Tr 10x2": { diameter: 8.0, pitch: 2.0 },
+                "Tr 12x3": { diameter: 9.0, pitch: 3.0 },
+                "Tr 14x3": { diameter: 11.0, pitch: 3.0 },
+                "Tr 16x4": { diameter: 12.0, pitch: 4.0 },
+                "Tr 18x4": { diameter: 14.0, pitch: 4.0 },
+                "Tr 20x4": { diameter: 16.0, pitch: 4.0 },
+                "Tr 22x5": { diameter: 17.0, pitch: 5.0 },
+                "Tr 24x5": { diameter: 19.0, pitch: 5.0 },
+                "Tr 26x5": { diameter: 21.0, pitch: 5.0 },
+                "Tr 28x5": { diameter: 23.0, pitch: 5.0 },
+                "Tr 30x6": { diameter: 24.0, pitch: 6.0 },
+                "Tr 32x6": { diameter: 26.0, pitch: 6.0 },
+                "Tr 36x6": { diameter: 30.0, pitch: 6.0 },
+                "Tr 40x7": { diameter: 33.0, pitch: 7.0 },
+                "Tr 44x7": { diameter: 37.0, pitch: 7.0 },
+                "Tr 48x8": { diameter: 40.0, pitch: 8.0 },
+                "Tr 52x8": { diameter: 44.0, pitch: 8.0 }
+            },
+            unc: {
+                "#4-40": { diameter: 2.3, tpi: 40 },
+                "#6-32": { diameter: 2.9, tpi: 32 },
+                "#8-32": { diameter: 3.5, tpi: 32 },
+                "#10-24": { diameter: 4.0, tpi: 24 },
+                "1/4-20": { diameter: 5.2, tpi: 20 },
+                "5/16-18": { diameter: 6.6, tpi: 18 },
+                "3/8-16": { diameter: 8.0, tpi: 16 },
+                "7/16-14": { diameter: 9.4, tpi: 14 },
+                "1/2-13": { diameter: 10.8, tpi: 13 },
+                "5/8-11": { diameter: 13.5, tpi: 11 },
+                "3/4-10": { diameter: 16.5, tpi: 10 },
+                "7/8-9": { diameter: 19.5, tpi: 9 },
+                "1-8": { diameter: 22.2, tpi: 8 },
+                "1 1/8-7": { diameter: 25.4, tpi: 7 },
+                "1 1/4-7": { diameter: 28.6, tpi: 7 },
+                "1 1/2-6": { diameter: 34.9, tpi: 6 }
+            },
+            unf: {
+                "#4-48": { diameter: 2.4, tpi: 48 },
+                "#6-40": { diameter: 3.0, tpi: 40 },
+                "#8-36": { diameter: 3.6, tpi: 36 },
+                "#10-32": { diameter: 4.1, tpi: 32 },
+                "1/4-28": { diameter: 5.5, tpi: 28 },
+                "5/16-24": { diameter: 6.8, tpi: 24 },
+                "3/8-24": { diameter: 8.5, tpi: 24 },
+                "7/16-20": { diameter: 9.9, tpi: 20 },
+                "1/2-20": { diameter: 11.5, tpi: 20 },
+                "5/8-18": { diameter: 14.5, tpi: 18 },
+                "3/4-16": { diameter: 17.5, tpi: 16 },
+                "7/8-14": { diameter: 20.5, tpi: 14 },
+                "1-12": { diameter: 23.2, tpi: 12 },
+                "1 1/8-12": { diameter: 26.5, tpi: 12 },
+                "1 1/4-12": { diameter: 29.8, tpi: 12 },
+                "1 1/2-12": { diameter: 36.1, tpi: 12 }
+            },
+            npt: {
+                "1/16-27": { diameter: 6.0, tpi: 27 },
+                "1/8-27": { diameter: 8.2, tpi: 27 },
+                "1/4-18": { diameter: 10.7, tpi: 18 },
+                "3/8-18": { diameter: 14.1, tpi: 18 },
+                "1/2-14": { diameter: 17.4, tpi: 14 },
+                "3/4-14": { diameter: 22.6, tpi: 14 },
+                "1-11.5": { diameter: 28.5, tpi: 11.5 },
+                "1 1/4-11.5": { diameter: 37.0, tpi: 11.5 },
+                "1 1/2-11.5": { diameter: 43.2, tpi: 11.5 },
+                "2-11.5": { diameter: 55.4, tpi: 11.5 },
+                "2 1/2-8": { diameter: 65.0, tpi: 8 },
+                "3-8": { diameter: 80.5, tpi: 8 }
+            }
+        };
+
+        function updateThreadOptions() {
+            const threadType = document.getElementById("threadType").value;
+            const threadSize = document.getElementById("threadSize");
+            threadSize.innerHTML = ""; // Wyczyść poprzednie opcje
+
+            const defaultOption = document.createElement("option");
+            defaultOption.value = "";
+            defaultOption.text = "Wybierz gwint";
+            threadSize.appendChild(defaultOption);
+
+            const threads = threadData[threadType];
+            for (const thread in threads) {
+                const option = document.createElement("option");
+                option.value = thread;
+                option.text = thread;
+                threadSize.appendChild(option);
+            }
+            calculateDiameter(); // Aktualizuj wynik po zmianie typu
+        }
+
+        function calculateDiameter() {
+            const threadType = document.getElementById("threadType").value;
+            const threadSize = document.getElementById("threadSize").value;
+            const resultDiv = document.getElementById("result");
+
+            if (!threadSize) {
+                resultDiv.textContent = "Wybierz gwint!";
+                return;
+            }
+
+            const data = threadData[threadType][threadSize];
+            if (data) {
+                if (threadType === "metric" || threadType === "metric_fine" || threadType === "trapezoidal") {
+                    resultDiv.textContent = `Średnica otworu: ${data.diameter} mm, Skok gwintu: ${data.pitch} mm`;
+                } else {
+                    const pitchInMm = (25.4 / data.tpi).toFixed(2); // Oblicz skok w mm
+                    resultDiv.textContent = `Średnica otworu: ${data.diameter} mm, Zwoje na cal: ${data.tpi}, Skok gwintu: ${pitchInMm} mm`;
+                }
+            } else {
+                resultDiv.textContent = "Brak danych dla wybranego gwintu!";
+            }
+        }
+
+        // Inicjalne wypełnienie listy gwintów
+        window.onload = updateThreadOptions;
+    </script>
+</body>
+</html>

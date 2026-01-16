@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Oblicz Środek Okręgu</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background-color: #a9a9a9;
+            user-select: none;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+        .input-group {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        label {
+            flex: 1;
+            font-size: 16px;
+        }
+        input {
+            width: 45%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            margin-top: 10px;
+            font-size: 20px;
+            cursor: pointer;
+            border-radius: 15px;
+        }
+        .calculate-btn {
+            background-color: #e9f5ff;
+            color: black;
+        }
+        .clear-btn {
+            background-color: #e9f5ff;
+            color: black;
+        }
+        .result {
+            margin-top: 15px;
+            font-size: 18px;
+        }
+        .error {
+            color: red;
+            font-weight: bold;
+        }
+        .canvas-container {
+            margin-top: 20px;
+            text-align: center;
+            width: 100%;
+            max-width: 500px;
+            margin: auto;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            border: 1px solid #ccc;
+            background: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Oblicz Środek Okręgu</h1>
+
+        <div class="input-group">
+            <label>Punkt 1:</label>
+            <input type="number" id="x1" placeholder="X1">
+            <input type="number" id="y1" placeholder="Y1">
+        </div>
+        <div class="input-group">
+            <label>Punkt 2:</label>
+            <input type="number" id="x2" placeholder="X2">
+            <input type="number" id="y2" placeholder="Y2">
+        </div>
+        <div class="input-group">
+            <label>Punkt 3:</label>
+            <input type="number" id="x3" placeholder="X3">
+            <input type="number" id="y3" placeholder="Y3">
+        </div>
+
+        <button class="calculate-btn" onclick="calculateCenter()">Oblicz Środek</button>
+        <button class="clear-btn" onclick="clearFields()">Wyczyść</button>
+
+        <div id="error-message" class="error"></div>
+        <div id="result" class="result"></div>
+
+        <div class="canvas-container">
+            <canvas id="circleCanvas"></canvas>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener("resize", () => {
+            if (document.getElementById("result").innerHTML.includes("ŚRODEK")) {
+                calculateCenter();
+            }
+        });
+
+        function calculateCenter() {
+            document.getElementById("error-message").innerHTML = '';
+            document.getElementById("result").innerHTML = '';
+
+            const x1 = parseFloat(document.getElementById("x1").value);
+            const y1 = parseFloat(document.getElementById("y1").value);
+            const x2 = parseFloat(document.getElementById("x2").value);
+            const y2 = parseFloat(document.getElementById("y2").value);
+            const x3 = parseFloat(document.getElementById("x3").value);
+            const y3 = parseFloat(document.getElementById("y3").value);
+
+            if (isNaN(x1) || isNaN(y1) || isNaN(x2) || isNaN(y2) || isNaN(x3) || isNaN(y3)) {
+                document.getElementById("error-message").innerHTML = 'Wszystkie pola muszą zawierać liczby!';
+                return;
+            }
+
+            const D = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2));
+            if (D === 0) {
+                document.getElementById("error-message").innerHTML = 'Podane punkty są współliniowe, nie można obliczyć środka okręgu.';
+                return;
+            }
+
+            const X = ((x1 * x1 + y1 * y1) * (y2 - y3) + (x2 * x2 + y2 * y2) * (y3 - y1) + (x3 * x3 + y3 * y3) * (y1 - y2)) / D;
+            const Y = ((x1 * x1 + y1 * y1) * (x3 - x2) + (x2 * x2 + y2 * y2) * (x1 - x3) + (x3 * x3 + y3 * y3) * (x2 - x1)) / D;
+            const radius = Math.sqrt((x1 - X) ** 2 + (y1 - Y) ** 2);
+            const diameter = 2 * radius;
+
+            if (!isFinite(X) || !isFinite(Y) || isNaN(radius) || radius <= 0) {
+                document.getElementById("error-message").innerHTML = 'Błąd w obliczeniach – sprawdź wprowadzone dane.';
+                return;
+            }
+
+            document.getElementById("result").innerHTML = `ŚRODEK: X = ${X.toFixed(2)}, Y = ${Y.toFixed(2)}<br>Promień: ${radius.toFixed(2)}<br>Średnica: ${diameter.toFixed(2)}`;
+            drawCanvas(x1, y1, x2, y2, x3, y3, X, Y, radius);
+        }
+
+        function drawCanvas(x1, y1, x2, y2, x3, y3, X, Y, radius) {
+            const canvas = document.getElementById("circleCanvas");
+            const ctx = canvas.getContext("2d");
+
+            const size = canvas.parentElement.clientWidth;
+            canvas.width = size;
+            canvas.height = size;
+
+            const offsetX = size / 2;
+            const offsetY = size / 2;
+            const scale = (size / 2 - 40) / radius;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.beginPath();
+            ctx.arc(offsetX, offsetY, radius * scale, 0, 2 * Math.PI);
+            ctx.strokeStyle = 'blue';
+            ctx.stroke();
+
+            function drawPoint(x, y, label, color = 'red') {
+                const px = offsetX + (x - X) * scale;
+                const py = offsetY - (y - Y) * scale;
+
+                ctx.beginPath();
+                ctx.arc(px, py, 6, 0, 2 * Math.PI);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.fillText(label, px + 8, py - 8);
+            }
+
+            drawPoint(x1, y1, "1");
+            drawPoint(x2, y2, "2");
+            drawPoint(x3, y3, "3");
+            drawPoint(X, Y, "O", 'blue');
+        }
+
+        function clearFields() {
+            document.querySelectorAll("input").forEach(input => input.value = "");
+            document.getElementById("result").innerHTML = "";
+            document.getElementById("error-message").innerHTML = "";
+            document.getElementById("circleCanvas").getContext("2d").clearRect(0, 0, 500, 500);
+        }
+    </script>
+
+</body>
+</html>
